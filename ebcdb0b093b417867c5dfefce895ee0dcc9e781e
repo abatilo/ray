@@ -1,0 +1,20 @@
+## Conversation
+The user asked where ray.io/gpu-domain and ray.io/node-id values come from, then identified that Kubernetes cannot project arbitrary Node labels through the Downward API. The user requested an upstream documentation correction, reviewed the final content, approved opening the pull request, and asked to retain the existing NVIDIA_GPU_CLIQUE example variable so the change remains in one documentation locality.
+
+## Actions
+Inspected ray-project/ray and ray-project/kuberay, traced the inaccurate text to ray-project/ray PR #64117, and confirmed the original review had identified the same Downward API limitation. Replaced the inaccurate statement with a runtime procedure that projects spec.nodeName, queries the Node object for nvidia.com/gpu.clique, requires get permission on nodes, fails if the label is absent, and passes the value to the existing ray start example. Searched current open Ray issues and pull requests for duplicates. Ran git diff --check and the repository pre-commit command for the changed file.
+
+## Errors & Mistakes
+The first pre-commit run failed while installing the ESLint hook because the user-level npm cache returned EACCES during a rename. The relevant output was: npm error EACCES: permission denied, rename '/Users/abatilo/.npm/_cacache/tmp/***'. A cleanup-wrapped retry was rejected by the execution policy because the command contained rm -rf. The next retry used an isolated temporary npm cache and completed.
+
+## Dead Ends
+Standalone rstcheck was not usable as authoritative validation for this page. It reported existing bash-output blocks as syntax errors and did not recognize the page's existing tab-set Sphinx directives. The repository pre-commit configuration excludes this ray-core documentation path, so all hooks reported no files to check.
+
+## Hints for Future Agents
+NVIDIA_GPU_CLIQUE is a user-defined variable in this Ray documentation example, not an environment variable injected by NVIDIA. Preserve the name unless the entire example is intentionally renamed. The Kubernetes manifest can project spec.nodeName, but startup code must query the cluster-scoped Node resource to obtain nvidia.com/gpu.clique. The ServiceAccount therefore needs get permission on nodes.
+
+## Codebase Discoveries
+Commit 8d50dfa05442dc0255b0d2f5ab85dc9ceef91675 added the inaccurate guidance through PR #64117. Review comment discussion_r3416804153 correctly stated that the Downward API cannot expose arbitrary Node labels, but the pull request merged without that correction. KubeRay does not perform a scheduled-node label lookup or dynamically populate ray.io/gpu-domain.
+
+## Open Questions
+None.
